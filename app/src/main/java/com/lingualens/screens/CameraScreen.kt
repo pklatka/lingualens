@@ -258,7 +258,15 @@ fun CameraScreen(navController: NavController) {
                                     )
                                     image.close()
 
-                                    _root_ide_package_.com.lingualens.capturedBitmap = rotatedBitmap
+                                    val croppedBitmap = cropToBoxWithPadding(
+                                        fullBitmap = rotatedBitmap,
+                                        boundingBox = detection.boundingBox,
+                                        inputWidth = inputImageWidth,
+                                        inputHeight = inputImageHeight,
+                                        rotation = inputImageRotation
+                                    )
+
+                                    com.lingualens.capturedBitmap = croppedBitmap
 
                                     navController.navigate(
                                         Screen.Save.createRoute(
@@ -359,6 +367,12 @@ private fun DetectionOverlay(
         // If the scale factor is 0, the view is not yet laid out.
         if (scaleFactor == 0f) return@BoxWithConstraints
 
+        // Calculate offsets to center the scaled image in the view
+        val scaledImageWidth = rotatedImageWidth * scaleFactor
+        val scaledImageHeight = rotatedImageHeight * scaleFactor
+        val offsetX = (viewWidth - scaledImageWidth) / 2
+        val offsetY = (viewHeight - scaledImageHeight) / 2
+
         // 3. Iterate and transform each detection
         detections.forEach { detection ->
             // Create a copy of the raw bounding box
@@ -383,11 +397,11 @@ private fun DetectionOverlay(
             // 4d. Apply the transformation to the bounding box
             matrix.mapRect(boxRect)
 
-            // 5. Scale the transformed box to the view's coordinate space
-            val left = boxRect.left * scaleFactor
-            val top = boxRect.top * scaleFactor
-            val right = boxRect.right * scaleFactor
-            val bottom = boxRect.bottom * scaleFactor
+            // 5. Scale the transformed box to the view's coordinate space and apply offsets
+            val left = boxRect.left * scaleFactor + offsetX
+            val top = boxRect.top * scaleFactor + offsetY
+            val right = boxRect.right * scaleFactor + offsetX
+            val bottom = boxRect.bottom * scaleFactor + offsetY
 
             // Use the calculated, scaled coordinates to draw the UI elements
             // This is the same UI logic as the original file, but now
@@ -533,4 +547,76 @@ fun rotateBitmap(bitmap: Bitmap, degrees: Float): Bitmap {
     val matrix = Matrix()
     matrix.postRotate(degrees)
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+}
+
+fun cropToBoxWithPadding(
+    fullBitmap: Bitmap,
+    boundingBox: RectF,
+    inputWidth: Int,
+    inputHeight: Int,
+    rotation: Int,
+    paddingPercentage: Float = 0.15f // 15% padding
+): Bitmap {
+    // 1. Create a Matrix to transform the detection coordinates (from analysis stream)
+    // to match the orientation of the fullBitmap (which is already rotated upright).
+    val matrix = Matrix()
+
+    // Move coordinate center to (0,0) for rotation
+    matrix.postTranslate(-inputWidth / 2f, -inputHeight / 2f)
+
+    // Rotate the coordinates matching the input image rotation
+    matrix.postRotate(rotation.toFloat())
+
+    // Move center back. Note: If rotated 90/270, the width/height axes swap.
+    val isRotated90or270 = rotation == 90 || rotation == 270
+    val rotatedInputWidth = if (isRotated90or270) inputHeight else inputWidth
+    val rotatedInputHeight = if (isRotated90or270) inputWidth else inputHeight
+
+    matrix.postTranslate(rotatedInputWidth / 2f, rotatedInputHeight / 2f)
+
+    // 2. Map the original bounding box to this rotated coordinate space
+    val rotatedRect = RectF(boundingBox)
+    matrix.mapRect(rotatedRect)
+
+    // 3. Calculate scaling factors to map from Analysis Resolution -> Full Capture Resolution
+    val scaleX = fullBitmap.width.toFloat() / rotatedInputWidth
+    val scaleY = fullBitmap.height.toFloat() / rotatedInputHeight
+
+    // 4. Apply scale to the rect to get coordinates on the Full Bitmap
+    var left = rotatedRect.left * scaleX
+    var top = rotatedRect.top * scaleY
+    var right = rotatedRect.right * scaleX
+    var bottom = rotatedRect.bottom * scaleY
+
+    // 5. Apply Padding
+    val width = right - left
+    val height = bottom - top
+    val padX = width * paddingPercentage
+    val padY = height * paddingPercentage
+
+    left -= padX
+    top -= padY
+    right += padX
+    bottom += padY
+
+    // 6. Clamp coordinates to ensure we don't try to crop outside the bitmap
+    // (This prevents IllegalArgumentException in createBitmap)
+    val finalLeft = max(0f, left).toInt()
+    val finalTop = max(0f, top).toInt()
+    val finalRight = kotlin.math.min(fullBitmap.width.toFloat(), right).toInt()
+    val finalBottom = kotlin.math.min(fullBitmap.height.toFloat(), bottom).toInt()
+
+    val finalWidth = finalRight - finalLeft
+    val finalHeight = finalBottom - finalTop
+
+    // Safety check: if calculation results in invalid area, return full image
+    if (finalWidth <= 0 || finalHeight <= 0) return fullBitmap
+
+    return Bitmap.createBitmap(
+        fullBitmap,
+        finalLeft,
+        finalTop,
+        finalWidth,
+        finalHeight
+    )
 }
