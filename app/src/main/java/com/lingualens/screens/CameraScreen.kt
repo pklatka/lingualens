@@ -508,7 +508,8 @@ private fun LanguageSelector(
                 }
                 DropdownMenu(
                     expanded = showMenu,
-                    onDismissRequest = { showMenu = false }
+                    onDismissRequest = { showMenu = false },
+                    modifier = Modifier.heightIn(max = 250.dp)
                 ) {
                     languages.forEach { lang ->
                         DropdownMenuItem(
