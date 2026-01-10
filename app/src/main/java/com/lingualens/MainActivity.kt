@@ -8,7 +8,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.*
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -17,6 +23,7 @@ import com.lingualens.screens.CameraScreen
 import com.lingualens.screens.FavoritesScreen
 import com.lingualens.screens.SaveScreen
 import com.lingualens.ui.theme.LinguaLensTheme
+import com.lingualens.utils.TextToSpeechManager
 import java.net.URLDecoder
 import java.net.URLEncoder
 
@@ -49,7 +56,17 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 fun LinguaLensApp() {
+    val context = LocalContext.current
     val navController = rememberNavController()
+
+    var selectedLanguage by remember { mutableStateOf("English") }
+    val ttsManager = remember { TextToSpeechManager(context) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            ttsManager.shutdown()
+        }
+    }
 
     Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
         NavHost(
@@ -58,11 +75,19 @@ fun LinguaLensApp() {
             modifier = Modifier.fillMaxSize()
         ) {
             composable(Screen.Camera.route) {
-                CameraScreen(navController = navController)
+                CameraScreen(
+                    navController = navController,
+                    ttsManager = ttsManager,
+                    selectedLanguage = selectedLanguage,
+                    onLanguageChange = { selectedLanguage = it }
+                )
             }
 
             composable(Screen.Favorites.route) {
-                FavoritesScreen(navController = navController)
+                FavoritesScreen(
+                    navController = navController,
+                    ttsManager = ttsManager
+                )
             }
 
             composable(
@@ -83,6 +108,7 @@ fun LinguaLensApp() {
 
                 SaveScreen(
                     navController = navController,
+                    ttsManager = ttsManager,
                     originalLabel = originalLabel,
                     translatedLabel = translatedLabel,
                     bitmap = capturedBitmap

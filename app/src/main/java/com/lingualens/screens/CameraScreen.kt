@@ -17,6 +17,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -37,6 +38,7 @@ import com.lingualens.utils.ObjectDetectorHelper
 import com.lingualens.Screen
 import com.lingualens.ui.theme.Black
 import com.lingualens.ui.theme.BrandCyan
+import com.lingualens.utils.TextToSpeechManager
 import com.lingualens.utils.TranslationManager
 import kotlinx.coroutines.launch
 import java.util.concurrent.Executors
@@ -58,7 +60,12 @@ data class DetectionData(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CameraScreen(navController: NavController) {
+fun CameraScreen(
+    navController: NavController,
+    ttsManager: TextToSpeechManager,
+    selectedLanguage: String,
+    onLanguageChange: (String) -> Unit
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
@@ -80,7 +87,6 @@ fun CameraScreen(navController: NavController) {
         }
     }
 
-    var selectedLanguage by remember { mutableStateOf("English") }
     var detections by remember { mutableStateOf<List<DetectionData>>(emptyList()) }
     var isModelLoading by remember { mutableStateOf(false) }
     var loadingMessage by remember { mutableStateOf("") }
@@ -149,6 +155,7 @@ fun CameraScreen(navController: NavController) {
 
     LaunchedEffect(selectedLanguage) {
         isModelLoading = true
+        ttsManager.selectedLanguage = selectedLanguage
         val languageCode = TranslationManager.getLanguageCode(selectedLanguage)
         translationManager.downloadModel(languageCode) { message ->
             loadingMessage = message
@@ -178,7 +185,7 @@ fun CameraScreen(navController: NavController) {
         bottomBar = {
             LanguageSelector(
                 selectedLanguage = selectedLanguage,
-                onLanguageChange = { selectedLanguage = it }
+                onLanguageChange = onLanguageChange
             )
         }
     ) { paddingValues ->
@@ -246,6 +253,7 @@ fun CameraScreen(navController: NavController) {
                     inputImageHeight = inputImageHeight,
                     inputImageWidth = inputImageWidth,
                     inputImageRotation = inputImageRotation,
+                    ttsManager = ttsManager,
                     onBoxClicked = { detection ->
                         imageCapture?.takePicture(
                             ContextCompat.getMainExecutor(context),
@@ -340,6 +348,7 @@ private fun DetectionOverlay(
     inputImageHeight: Int,
     inputImageWidth: Int,
     inputImageRotation: Int,
+    ttsManager: TextToSpeechManager,
     onBoxClicked: (DetectionData) -> Unit
 ) {
     // BoxWithConstraints is used to get the exact dimensions of the
@@ -423,7 +432,7 @@ private fun DetectionOverlay(
                     )
                     .clickable { onBoxClicked(detection) }
             ) {
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(
@@ -433,35 +442,52 @@ private fun DetectionOverlay(
                                 topEnd = 12.dp
                             )
                         )
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .padding(start = 10.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (detection.label != detection.translatedLabel) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (detection.label != detection.translatedLabel) {
+                            Text(
+                                text = detection.label,
+                                color = Black,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = detection.translatedLabel,
+                                color = Black.copy(alpha = 0.8f),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        } else {
+                            Text(
+                                text = detection.label,
+                                color = Black,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                         Text(
-                            text = detection.label,
-                            color = Black,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = detection.translatedLabel,
-                            color = Black.copy(alpha = 0.8f),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    } else {
-                        Text(
-                            text = detection.label,
-                            color = Black,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
+                            text = "${(detection.confidence * 100).toInt()}%",
+                            color = Black.copy(alpha = 0.7f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Normal
                         )
                     }
-                    Text(
-                        text = "${(detection.confidence * 100).toInt()}%",
-                        color = Black.copy(alpha = 0.7f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Normal
-                    )
+                    // Text-to-Speech button
+                    IconButton(
+                        onClick = {
+                            ttsManager.speak(detection.translatedLabel)
+                        },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.VolumeUp,
+                            contentDescription = "Speak",
+                            tint = Black,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }

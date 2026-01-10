@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -65,6 +66,7 @@ import com.lingualens.ui.theme.Black
 import com.lingualens.ui.theme.BrandCyan
 import com.lingualens.utils.AppDatabase
 import com.lingualens.utils.SavedTranslation
+import com.lingualens.utils.TextToSpeechManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,7 +77,10 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FavoritesScreen(navController: NavController) {
+fun FavoritesScreen(
+    navController: NavController,
+    ttsManager: TextToSpeechManager
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val database = remember { AppDatabase.Companion.getDatabase(context) }
@@ -157,6 +162,9 @@ fun FavoritesScreen(navController: NavController) {
                             scope.launch {
                                 exportImageWithTranslation(context, translation)
                             }
+                        },
+                        onSpeak = {
+                            ttsManager.speak(translation.translatedLabel)
                         }
                     )
                 }
@@ -199,7 +207,8 @@ fun FavoritesScreen(navController: NavController) {
 private fun TranslationCard(
     translation: SavedTranslation,
     onDelete: () -> Unit,
-    onExport: () -> Unit
+    onExport: () -> Unit,
+    onSpeak: () -> Unit
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -274,6 +283,15 @@ private fun TranslationCard(
                         text = formatTimestamp(translation.timestamp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                // Speak button
+                IconButton(onClick = onSpeak) {
+                    Icon(
+                        Icons.Default.VolumeUp,
+                        contentDescription = "Speak",
+                        tint = MaterialTheme.colorScheme.primary
                     )
                 }
 

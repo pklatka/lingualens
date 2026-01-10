@@ -11,6 +11,7 @@ It's a fun, interactive way to build your vocabulary by associating words with t
 
 - **Real-Time Object Detection:** Uses an on-device ML model to find and identify objects in the live camera feed.
 - **Instant Translation:** Translates the detected object's name into one of several target languages, also using an on-device ML model.
+- **Text-to-Speech:** Hear the pronunciation of detected objects in both English and your target language with a single tap on the speaker icon.
 - **Interactive Overlays:** Displays bounding boxes and dual-language labels (native + translated) directly on the camera view.
 - **Language Selector:** Easily switch your target translation language from a dropdown menu.
 - **Save for Later:** Tap on a detected object to capture the image and translation.
