@@ -58,6 +58,7 @@ import java.io.FileOutputStream
 fun SaveScreen(
     navController: NavController,
     ttsManager: TextToSpeechManager,
+    selectedLanguage: String,
     originalLabel: String,
     translatedLabel: String,
     bitmap: Bitmap?
@@ -225,7 +226,8 @@ fun SaveScreen(
                                     val translation = SavedTranslation(
                                         originalLabel = originalLabel,
                                         translatedLabel = translatedLabel,
-                                        imagePath = imagePath
+                                        imagePath = imagePath,
+                                        targetLanguage = selectedLanguage
                                     )
 
                                     withContext(Dispatchers.IO) {

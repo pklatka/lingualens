@@ -11,6 +11,7 @@ data class SavedTranslation(
     val originalLabel: String,
     val translatedLabel: String,
     val imagePath: String,
+    val targetLanguage: String = "English",
     val timestamp: Long = System.currentTimeMillis()
 )
 
@@ -29,7 +30,7 @@ interface TranslationDao {
     suspend fun deleteAll()
 }
 
-@Database(entities = [SavedTranslation::class], version = 1, exportSchema = false)
+@Database(entities = [SavedTranslation::class], version = 2, exportSchema = false)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun translationDao(): TranslationDao
 
@@ -43,7 +44,9 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "lingualens_database"
-                ).build()
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
                 INSTANCE = instance
                 instance
             }

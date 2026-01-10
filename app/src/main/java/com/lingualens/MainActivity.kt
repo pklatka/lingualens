@@ -109,6 +109,7 @@ fun LinguaLensApp() {
                 SaveScreen(
                     navController = navController,
                     ttsManager = ttsManager,
+                    selectedLanguage = selectedLanguage,
                     originalLabel = originalLabel,
                     translatedLabel = translatedLabel,
                     bitmap = capturedBitmap

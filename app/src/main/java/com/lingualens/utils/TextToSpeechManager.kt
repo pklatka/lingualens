@@ -54,6 +54,15 @@ class TextToSpeechManager(context: Context) : TextToSpeech.OnInitListener {
         speakWithLocale(text, Locale.ENGLISH)
     }
 
+    /**
+     * Speaks the given text in the specified language.
+     * Use this when you need to speak in a language different from the currently selected one.
+     */
+    fun speakInLanguage(text: String, languageName: String) {
+        val locale = getLocaleForLanguage(languageName)
+        speakWithLocale(text, locale)
+    }
+
     private fun speakWithLocale(text: String, locale: Locale) {
         if (!isInitialized) {
             Log.w(TAG, "TTS not initialized yet")

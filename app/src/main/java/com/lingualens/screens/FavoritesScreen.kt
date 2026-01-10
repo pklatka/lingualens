@@ -164,7 +164,10 @@ fun FavoritesScreen(
                             }
                         },
                         onSpeak = {
-                            ttsManager.speak(translation.translatedLabel)
+                            ttsManager.speakInLanguage(
+                                translation.translatedLabel,
+                                translation.targetLanguage
+                            )
                         }
                     )
                 }
@@ -332,8 +335,20 @@ private suspend fun exportImageWithTranslation(context: Context, translation: Sa
             val originalBitmap = BitmapFactory.decodeFile(translation.imagePath)
                 ?: throw Exception("Failed to load image")
 
+            // Scale text based on image width
+            val imageWidth = originalBitmap.width.toFloat()
+            val mainTextSize = imageWidth * 0.055f
+            val languageTextSize = imageWidth * 0.035f
+            val arrowTextSize = imageWidth * 0.04f
+
+            // Calculate spacing and text area height
+            val verticalPadding = mainTextSize * 0.8f
+            val lineSpacing = mainTextSize * 1.1f
+            val languageLineSpacing = mainTextSize * 0.7f
+            // Total height: padding + language line + 3 content lines + padding
+            val textHeight = (verticalPadding * 2 + languageTextSize + languageLineSpacing + mainTextSize * 1.3f + lineSpacing * 2).toInt()
+
             // Create a new bitmap with extra space at the bottom for text
-            val textHeight = 300 // Height for the text section
             val newBitmap = createBitmap(originalBitmap.width, originalBitmap.height + textHeight)
 
             val canvas = Canvas(newBitmap)
@@ -354,46 +369,68 @@ private suspend fun exportImageWithTranslation(context: Context, translation: Sa
                 backgroundPaint
             )
 
-            // Draw text
-            val textPaint = Paint().apply {
+            // Language info paint (smaller, lighter)
+            val languagePaint = Paint().apply {
                 color = Black.toArgb()
-                textSize = 48f
+                textSize = languageTextSize
                 isAntiAlias = true
                 textAlign = Paint.Align.CENTER
+                alpha = 180
             }
 
-            val smallTextPaint = Paint().apply {
+            // Draw text - main labels
+            val textPaint = Paint().apply {
                 color = Black.toArgb()
-                textSize = 36f
+                textSize = mainTextSize
                 isAntiAlias = true
                 textAlign = Paint.Align.CENTER
-                alpha = 200
+                isFakeBoldText = true
+            }
+
+            // Arrow paint
+            val arrowPaint = Paint().apply {
+                color = Black.toArgb()
+                textSize = arrowTextSize
+                isAntiAlias = true
+                textAlign = Paint.Align.CENTER
+                alpha = 180
             }
 
             val centerX = originalBitmap.width / 2f
-            val textY = originalBitmap.height + 50f
+            var currentY = originalBitmap.height + verticalPadding + languageTextSize
+
+            // Draw language info (e.g., "English → Spanish")
+            val languageInfo = "English → ${translation.targetLanguage}"
+            canvas.drawText(
+                languageInfo,
+                centerX,
+                currentY,
+                languagePaint
+            )
+
+            currentY += languageLineSpacing + mainTextSize
 
             // Draw original label
             canvas.drawText(
                 translation.originalLabel,
                 centerX,
-                textY,
+                currentY,
                 textPaint
             )
 
             // Draw arrow
             canvas.drawText(
-                "→",
+                "↓",
                 centerX,
-                textY + 50f,
-                smallTextPaint
+                currentY + lineSpacing,
+                arrowPaint
             )
 
             // Draw translated label
             canvas.drawText(
                 translation.translatedLabel,
                 centerX,
-                textY + 100f,
+                currentY + lineSpacing * 2,
                 textPaint
             )
 
