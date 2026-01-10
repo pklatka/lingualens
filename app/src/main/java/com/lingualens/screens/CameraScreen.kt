@@ -170,7 +170,7 @@ fun CameraScreen(
                     Image(
                         painter = painterResource(id = R.drawable.lingualens_logo_no_bg),
                         contentDescription = "LinguaLens Logo",
-                        modifier = Modifier.height(35.dp)
+                        modifier = Modifier.height(40.dp)
                     )
                 },
                 actions = {
